@@ -64,10 +64,19 @@ class ChuGuanGenericCamera(ChuGuanEntity, GenericCamera):
         ChuGuanEntity.__init__(self, device)
         GenericCamera.__init__(self, hass, options, device.device_id, device.device_name)
         self._attr_extra_state_attributes = {}
+        
 
-    def async_added_to_hass(self):
-        """"""
-        super().async_added_to_hass()
+    @callback
+    async def _async_update_stream_source(self, now: datetime) -> None:
+        """Bump the sum."""
+        address = await self._device.home.get_camera_live_address(self._device.device_id)
+        if address is not None:
+            self._stream_source = Template(address, self.hass)
+            self.async_write_ha_state()
+
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
         ptz = {
                 "service": "chuguan_home.camera_ptz",
                 "data_left": {
@@ -93,21 +102,9 @@ class ChuGuanGenericCamera(ChuGuanEntity, GenericCamera):
             }
         self._attr_extra_state_attributes["ptz"] = ptz
         self.async_write_ha_state()
-
-    @callback
-    async def _async_update_stream_source(self, now: datetime) -> None:
-        """Bump the sum."""
-        address = await self._device.home.get_camera_live_address(self._device.device_id)
-        if address is not None:
-            self._stream_source = Template(address, self.hass)
-            self.async_write_ha_state()
-
-
-    async def async_added_to_hass(self):
-        await super().async_added_to_hass()
         self.async_on_remove(
             async_track_time_interval(
-                self.hass, self._async_update_stream_source, timedelta(seconds=360 * 24 * 60 * 60)
+                self.hass, self._async_update_stream_source, timedelta(seconds=1 * 24 * 60 * 60)
             ),
         )
 
