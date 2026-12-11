@@ -11,7 +11,11 @@ from homeassistant.config_entries import ConfigFlow as ParentConfigFlow, ConfigF
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
-
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 from .const import DOMAIN, CONF_BRAND, BRAND_TYPES, CONF_UUID, CONF_USER_ID, CONF_NICK_NAME, CONF_HOME_ID, CONF_HOME_NAME, CONF_PROVINCE
 from .chuguan.error import CannotConnect, InvalidAuth, NoHomeFound, CGError
 import uuid
@@ -35,13 +39,17 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
             )
         ),
         vol.Required(CONF_USERNAME): str,
-        vol.Required(CONF_PASSWORD): str,
+        vol.Required(CONF_PASSWORD): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        )
     }
 )
 
 STEP_PASSWORD_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_PASSWORD): str,
+        vol.Required(CONF_PASSWORD): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        )
     }
 )
 
@@ -149,6 +157,8 @@ class ConfigFlow(ParentConfigFlow, domain=DOMAIN):
 
         try:
             home_id = user_input[CONF_HOME_ID]
+            await self.async_set_unique_id(str(home_id))
+            self._abort_if_unique_id_configured()
             home_name = ""
             for home_info in self.homes:
                 if home_info.HomeId == home_id:
