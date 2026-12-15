@@ -44,11 +44,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         return True
     except InvalidAuth as e:
-        hub.stop()
+        await hass.async_add_executor_job(hub.stop)
         _LOGGER.error("InvalidAuth %s", e)
         raise ConfigEntryAuthFailed from e
     except Exception as e:
-        hub.stop()
+        await hass.async_add_executor_job(hub.stop)
         _LOGGER.error("async_get_devices failed %s", e)
         raise ConfigEntryNotReady from e
 
@@ -58,5 +58,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool
     """Unload a config entry."""
     hub = entry.runtime_data
     if hub is not None:
-        hub.stop()
+        await hass.async_add_executor_job(hub.stop)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

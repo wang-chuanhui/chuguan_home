@@ -64,6 +64,7 @@ class ChuGuanGenericCamera(ChuGuanEntity, GenericCamera):
         ChuGuanEntity.__init__(self, device)
         GenericCamera.__init__(self, hass, options, device.device_id, device.device_name)
         self._attr_extra_state_attributes = {}
+        self._attr_device_info = self._device.device_info
         
 
     @callback

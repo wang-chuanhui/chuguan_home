@@ -21,7 +21,17 @@ class ChuGuanEntity(Entity):
         if self._device.has_state == False:
             self._attr_assumed_state = True
             self._attr_should_poll = False
+        
+
+    async def async_added_to_hass(self):
+        """Add entity to Home Assistant"""
+        await super().async_added_to_hass()
         self._device.on("state_update", self._on_state_changed)
+
+    async def async_will_remove_from_hass(self):
+        """Entity removed from Home Assistant."""
+        self._device.off("state_update", self._on_state_changed)
+        await super().async_will_remove_from_hass()
 
     def _on_state_changed(self, state: dict):
         """On state update"""
@@ -29,9 +39,11 @@ class ChuGuanEntity(Entity):
         self.publish_update()
 
     def publish_update(self):
+        if self.hass is None:
+            return
         self.hass.loop.call_soon_threadsafe(self.async_write_ha_state)
 
-    def second_of_last_update(self) -> float:
+    def second_of_last_update(self) -> float: 
         return time.time() - self.last_update_time
 
     @classmethod

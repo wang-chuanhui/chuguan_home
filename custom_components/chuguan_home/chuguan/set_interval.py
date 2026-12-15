@@ -12,7 +12,7 @@ class SetInterval:
 
     def __del__(self):
         """Stop interval"""
-        _LOGGER.info("Stop interval %s", self.interval)
+        _LOGGER.debug("Stop interval %s", self.interval)
 
     def _run(self):
         """执行回调并重新调度下一次"""

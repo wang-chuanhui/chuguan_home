@@ -1,40 +1,61 @@
 
+from typing import Callable, Any
+import logging
+
+_LOGGER = logging.getLogger(__name__)
 
 class EventEmitter:
     def __init__(self):
-        # 存储事件与回调的映射：{事件名: [回调函数列表]}
-        self.events: dict[str, list[callable]] = {}
+        self.events: dict[str, list[Callable[..., Any]]] = {}
 
-    def on(self, event: str, callback: callable) -> None:
+    def on(self, event: str, callback: Callable[..., Any]) -> None:
         """注册事件回调"""
-        if event not in self.events:
-            self.events[event] = []
-        self.events[event].append(callback)
+        self.events.setdefault(event, []).append(callback)
 
-    def emit(self, event: str, *args: any, **kwargs: any) -> None:
-        """触发事件，调用所有注册的回调"""
-        if event in self.events:
-            for callback in self.events[event]:
-                # 支持位置参数和关键字参数
+    def emit(self, event: str, *args: Any, **kwargs: Any) -> None:
+        """触发事件"""
+        # 使用副本，避免回调执行过程中修改监听列表影响遍历
+        for callback in self.events.get(event, []).copy():
+            try:
                 callback(*args, **kwargs)
+            except Exception:
+                _LOGGER.exception(
+                    "Error occurred while handling event '%s' with callback %s",
+                    event,
+                    callback
+                )
 
-    def off(self, event: str, callback: callable) -> None:
-        """移除事件回调"""
-        if event in self.events:
-            self.events[event].remove(callback)
+    def off(
+        self,
+        event: str | None = None,
+        callback: Callable[..., Any] | None = None
+    ) -> None:
+        """移除事件监听
 
-    def off(self, event: str):
-        """移除所有事件回调"""
-        if event in self.events:
-            del self.events[event]
+        off()                  移除所有事件
+        off(event)             移除指定事件的所有监听
+        off(event, callback)   移除指定事件的指定监听
+        """
+        if event is None:
+            self.events.clear()
+            return
 
-    def off(self):
-        """移除所有事件回调"""
-        self.events.clear()
+        if callback is None:
+            self.events.pop(event, None)
+            return
 
-    def once(self, event: str, callback: callable) -> None:
-        """注册一次性事件（触发后自动移除）"""
-        def wrapper(*args: any, **kwargs: any) -> None:
-            callback(*args, **kwargs)
+        callbacks = self.events.get(event)
+        if callbacks and callback in callbacks:
+            callbacks.remove(callback)
+
+            if not callbacks:
+                self.events.pop(event, None)
+
+    def once(self, event: str, callback: Callable[..., Any]) -> None:
+        """注册一次性事件"""
+
+        def wrapper(*args: Any, **kwargs: Any) -> None:
             self.off(event, wrapper)
+            callback(*args, **kwargs)
+
         self.on(event, wrapper)

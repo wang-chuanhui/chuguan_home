@@ -44,7 +44,7 @@ class Hub:
 
     def __del__(self):
         """Stop hub"""
-        _LOGGER.info("Stop hub %s", self._home_hub.brand)
+        _LOGGER.debug("__del__ hub %s", self._home_hub.brand)
 
     async def async_get_devices(self):
         """Get devices"""
@@ -110,6 +110,7 @@ class Hub:
 
     def stop(self):
         """Stop hub"""
+        _LOGGER.debug("Stoping hub %s", self._home_hub.brand)
         self._is_stop = True
         if self._transport is not None:
             self._transport.off()
@@ -117,4 +118,5 @@ class Hub:
         self._interval.stop()
         for device in self.devices:
             device.stop()
+        _LOGGER.debug("Stoped hub")
 
